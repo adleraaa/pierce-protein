@@ -317,46 +317,81 @@ if (ZH) {
   document.querySelectorAll('[data-t]').forEach(el => { if (ZH_TEXT[el.dataset.t]) el.innerHTML = ZH_TEXT[el.dataset.t]; });
 }
 
-async function loadMenu() {
+// Speed: DineOnCampus takes ~2 s per request, so the page never waits on it if it can help it.
+// Today's menu, today's ratings and each past day's menu are kept in localStorage and drawn at once;
+// fresh copies load in the background and redraw the page when they arrive.
+function setDate() {
   const t = etToday();
   state.date = `${t.y}-${String(t.m).padStart(2, '0')}-${String(t.d).padStart(2, '0')}`;
-  const q = `?platform=0&date=${t.y}-${t.m}-${t.d}`;
-  const list = await (await fetch(API + q)).json();
-  state.periods = (list.periods || []).sort((a, b) => a.sort_order - b.sort_order);
-  await Promise.all(state.periods.map(async p => {
-    const r = await (await fetch(API + '/' + p.id + q)).json();
-    const seen = new Map();
-    for (const c of (r.menu && r.menu.periods && r.menu.periods.categories) || []) {
-      for (const it of c.items) {
-        const protein = nut(it, /^protein/i), kcal = nut(it, /^calories/i);
-        if (!(protein >= 0) || protein > 100 || kcal > 2500) continue;
-        if (SKIP.test(it.name) && !/\bwith\b/i.test(it.name)) continue;
-        const k = key(it.name), sk = key(c.name) + '||' + k;
-        if (!seen.has(sk) || seen.get(sk).protein < protein)
-          seen.set(sk, { name: it.name.trim(), key: k, sk, station: c.name, protein, kcal, portion: it.portion || '' });
-      }
-    }
-    state.dishes[p.name] = [...seen.values()];
-  }));
-  const h = t.h, names = state.periods.map(p => p.name);
+  state.q = `?platform=0&date=${t.y}-${t.m}-${t.d}`;
+  state.hour = t.h;
+}
+function pickPeriod() {
+  const h = state.hour, names = state.periods.map(p => p.name);
   const pick = h < 11 ? /breakfast|brunch/i : h < 16 ? /lunch|brunch/i : h < 21 ? /dinner/i : /late/i;
-  state.period = names.find(n => pick.test(n)) || names[0] || '';
-  state.nowPeriod = state.period;
+  const now = names.find(n => pick.test(n)) || names[0] || '';
+  if (!names.includes(state.period)) state.period = now;   // keep the tab the visitor picked
+  state.nowPeriod = now;
+}
+function parsePeriod(r) {
+  const seen = new Map();
+  for (const c of (r.menu && r.menu.periods && r.menu.periods.categories) || []) {
+    for (const it of c.items) {
+      const protein = nut(it, /^protein/i), kcal = nut(it, /^calories/i);
+      if (!(protein >= 0) || protein > 100 || kcal > 2500) continue;
+      if (SKIP.test(it.name) && !/\bwith\b/i.test(it.name)) continue;
+      const k = key(it.name), sk = key(c.name) + '||' + k;
+      if (!seen.has(sk) || seen.get(sk).protein < protein)
+        seen.set(sk, { name: it.name.trim(), key: k, sk, station: c.name, protein, kcal, portion: it.portion || '' });
+    }
+  }
+  return [...seen.values()];
+}
+function useCachedMenu() {
+  const c = store('menu-' + state.date);
+  if (!c || !c.periods || !c.periods.length) return false;
+  state.periods = c.periods; state.dishes = c.dishes || {};
+  pickPeriod();
+  return true;
+}
+// Resolves as soon as the meal on screen is loaded; the other meals fill in after (onRest).
+async function loadMenu(onRest) {
+  const q = state.q;
+  const list = await (await fetch(API + q)).json();
+  const periods = (list.periods || []).sort((a, b) => a.sort_order - b.sort_order).map(p => ({ id: p.id, name: p.name }));
+  // an empty answer (DineOnCampus hiccup or rate limit) never wipes a menu already on screen
+  if (!periods.length && state.periods.length) return;
+  // a short list (seen once: only Lunch + Late Night) keeps the meals already known for today
+  for (const p of state.periods) if (!periods.some(x => x.name === p.name)) periods.push(p);
+  periods.sort((a, b) => state.periods.findIndex(x => x.name === a.name) - state.periods.findIndex(x => x.name === b.name));
+  const dishes = {};
+  const one = async p => { dishes[p.name] = parsePeriod(await (await fetch(API + '/' + p.id + q)).json()); };
+  const keep = state.period;
+  state.periods = periods; pickPeriod();
+  const first = periods.find(p => p.name === state.period);
+  const rest = periods.filter(p => p !== first).map(p => one(p).catch(() => {}));
+  if (first) await one(first);
+  state.period = keep && periods.some(p => p.name === keep) ? keep : state.period;
+  for (const p of periods) if (!dishes[p.name] && state.dishes[p.name]) dishes[p.name] = state.dishes[p.name];
+  state.dishes = dishes;
+  Promise.all(rest).then(() => {
+    if (periods.every(p => dishes[p.name])) store('menu-' + state.date, { periods, dishes });
+    onRest && onRest();
+  });
 }
 
 const group = name => /breakfast/i.test(name) ? 'b' : 'm';
+// Past days' menus never change, so each one is fetched once and kept (day-<date>).
 async function loadHistory() {
-  const cacheKey = 'hist3-' + state.date;
-  const cached = store(cacheKey);
-  if (cached && cached.days) { state.hist = cached; return; }
   const [y, m, d] = state.date.split('-').map(Number);
   const days = [];
   for (let i = 1; i <= HISTORY_DAYS; i++) {
     const t = new Date(Date.UTC(y, m - 1, d - i));
     days.push(`${t.getUTCFullYear()}-${t.getUTCMonth() + 1}-${t.getUTCDate()}`);
   }
-  const counts = { b: {}, m: {} };
-  const ok = await Promise.all(days.map(async day => {
+  const fetchDay = async day => {
+    const kept = store('day-' + day);
+    if (kept) return kept;
     try {
       const q = `?platform=0&date=${day}`;
       const list = await (await fetch(API + q)).json();
@@ -366,15 +401,32 @@ async function loadHistory() {
         for (const c of (r.menu && r.menu.periods && r.menu.periods.categories) || [])
           for (const it of c.items) seen[group(p.name)].add(key(c.name) + '||' + key(it.name));
       }));
-      if (!seen.b.size && !seen.m.size) return false;
-      for (const g of ['b', 'm']) for (const sk of seen[g]) counts[g][sk] = (counts[g][sk] || 0) + 1;
-      return true;
-    } catch (e) { return false; }
-  }));
-  const n = ok.filter(Boolean).length;
-  state.hist = { days: n, counts };
-  if (n >= 4) store(cacheKey, state.hist);
-  try { Object.keys(localStorage).filter(k => k.startsWith('hist3-') && k !== cacheKey).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+      if (!seen.b.size && !seen.m.size) return null;
+      const out = { b: [...seen.b], m: [...seen.m] };
+      store('day-' + day, out);
+      return out;
+    } catch (e) { return null; }
+  };
+  const got = (await Promise.all(days.map(fetchDay))).filter(Boolean);
+  const counts = { b: {}, m: {} };
+  for (const s of got) for (const g of ['b', 'm']) for (const sk of s[g]) counts[g][sk] = (counts[g][sk] || 0) + 1;
+  state.hist = { days: got.length, counts };
+  const keepDays = new Set(days.map(x => 'day-' + x));
+  try { Object.keys(localStorage).filter(k => (k.startsWith('day-') && !keepDays.has(k)) || k.startsWith('hist3-') || (k.startsWith('menu-') && k !== 'menu-' + state.date) || (k.startsWith('data-') && k !== 'data-' + state.date) || (k.startsWith('pics-') && k !== 'pics-' + state.date)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+}
+// Same answer as loadHistory, but only from what's already kept; null if any day is missing.
+function cachedHistory() {
+  const [y, m, d] = state.date.split('-').map(Number);
+  const counts = { b: {}, m: {} };
+  let n = 0;
+  for (let i = 1; i <= HISTORY_DAYS; i++) {
+    const t = new Date(Date.UTC(y, m - 1, d - i));
+    const s = store(`day-${t.getUTCFullYear()}-${t.getUTCMonth() + 1}-${t.getUTCDate()}`);
+    if (!s) return null;
+    n++;
+    for (const g of ['b', 'm']) for (const sk of s[g]) counts[g][sk] = (counts[g][sk] || 0) + 1;
+  }
+  return { days: n, counts };
 }
 function isStaple(d) {
   const h = state.hist;
@@ -391,7 +443,8 @@ function take(j) {
   state.photos = j.photos || {};
   for (const k of Object.keys(state.photoData)) if (!state.photos[k]) delete state.photoData[k];
 }
-async function loadData() { try { take(await (await fetch(BACKEND + '?date=' + state.date)).json()); } catch (e) {} }
+function keepData(j) { if (j && j.all) store('data-' + state.date, j); }
+async function loadData() { try { const j = await (await fetch(BACKEND + '?date=' + state.date)).json(); take(j); keepData(j); } catch (e) {} }
 async function loadPhotos() {
   const want = Object.keys(state.photos).filter(k => !state.photoData[k]);
   await Promise.all(want.map(async k => {
@@ -400,13 +453,13 @@ async function loadPhotos() {
       if (j.data) state.photoData[k] = j.data;
     } catch (e) {}
   }));
-  if (want.length) render();
+  if (want.length) { store('pics-' + state.date, state.photoData); if (state.shown) render(); }
 }
 async function post(body) {
   const r = await fetch(BACKEND, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, date: state.date }) });
   const j = await r.json();
   if (j.error) throw new Error(j.error);
-  take(j);
+  take(j); keepData(j);
   return j;
 }
 
@@ -683,19 +736,35 @@ document.getElementById('vflag').onclick = async () => {
 
 (async () => {
   const sub = document.getElementById('sub');
-  try {
-    await Promise.all([loadMenu().then(() => Promise.all([loadData(), loadHistory()])), ZH ? loadZh() : null]);
+  setDate();
+  const zh = ZH ? loadZh() : null;
+  // ratings, photos and the 7-day history: kept copies first, then fresh ones
+  const keptData = store('data-' + state.date); if (keptData) take(keptData);
+  const keptPics = store('pics-' + state.date); if (keptPics) Object.assign(state.photoData, keptPics);
+  state.hist = cachedHistory();
+  const show = () => {
     const d = new Date(state.date + 'T12:00:00');
     const day = d.toLocaleDateString(L('en-US', 'zh-CN'), { weekday: 'long', month: 'long', day: 'numeric' });
     sub.innerHTML = state.periods.length
       ? `<span class="open">${L('Serving', '供应中')}</span> <span>${esc(meal(state.nowPeriod))}</span><span class="dot">•</span><span>${esc(day)}</span><span class="dot">•</span><span>${L('All-you-can-eat', '自助')}</span>`
       : `<span>${esc(day)}</span><span class="dot">•</span><span>${L('Pierce has no menu posted today.', 'Pierce 今天没有发菜单。')}</span>`;
+    state.shown = true;
     render();
-    loadPhotos();
-    setInterval(async () => { await loadData(); await loadPhotos(); render(); }, 60000);
+  };
+  const redraw = () => { if (state.shown) render(); };
+  loadData().then(() => { redraw(); loadPhotos(); });
+  await zh;
+  if (useCachedMenu()) show();
+  try {
+    await loadMenu(redraw);
+    show();
   } catch (e) {
-    sub.innerHTML = L('Couldn’t load today’s menu. Try refreshing, or check ', '今天的菜单没加载出来。刷新试试，或者去看 ') + '<a href="https://dineoncampus.com/stevensdining/pierce-dining-hall">DineOnCampus</a>.';
+    if (!state.shown) sub.innerHTML = L('Couldn’t load today’s menu. Try refreshing, or check ', '今天的菜单没加载出来。刷新试试，或者去看 ') + '<a href="https://dineoncampus.com/stevensdining/pierce-dining-hall">DineOnCampus</a>.';
   }
+  // the 7-day history (up to ~35 requests on a first visit) starts only after today's menu is up,
+  // so it doesn't queue in front of it
+  loadHistory().then(redraw);
+  setInterval(async () => { await loadData(); await loadPhotos(); redraw(); }, 60000);
 })();
 </script>
 </body>
