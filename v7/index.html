@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Pierce Reviews</title>
+<meta name="description" content="Student reviews of today's Pierce Dining Hall food. Check before you swipe in, rate after you eat.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #2d2e2f;
+  --muted: #6e7072;
+  --line: #ebebeb;
+  --soft: #f5f5f5;
+  --chip: #eeeeef;
+  --red: #e00707;
+  --red-dark: #c20606;
+  --box-off: #c8c9ca;
+  --green: #08804a;
+  --head: Poppins, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --body: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: var(--ink); font: 15px/1.5 var(--body); }
+button { font-family: var(--body); color: inherit; }
+a { color: inherit; }
+:lang(zh) body, :lang(zh) button, :lang(zh) h1, :lang(zh) h2, :lang(zh) h3 { font-family: "Open Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; }
+
+/* top bar */
+.top { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid var(--line); }
+.top .in { max-width: 1120px; margin: 0 auto; padding: 0 20px; height: 60px; display: flex; align-items: center; justify-content: space-between; }
+.logo { display: flex; align-items: center; gap: 7px; text-decoration: none; }
+.logo b { font: 800 23px/1 var(--head); letter-spacing: -.6px; }
+.logo svg { width: 26px; height: 26px; }
+.top .survey { font-weight: 600; font-size: 14px; border: 1px solid var(--box-off); border-radius: 4px; padding: 7px 14px; text-decoration: none; }
+.top .survey:hover { background: var(--soft); }
+
+/* hero */
+.hero { position: relative; color: #fff; background: #1c1d1e; overflow: hidden; }
+.hero .bg { position: absolute; inset: 0; background-size: cover; background-position: center; filter: brightness(.55); }
+.hero .bg.none { background:
+  radial-gradient(1200px 400px at 85% 10%, rgba(224,7,7,.35), transparent 60%),
+  radial-gradient(800px 360px at 10% 110%, rgba(255,140,40,.25), transparent 60%),
+  linear-gradient(135deg, #232426, #141516); filter: none; }
+.hero .in { position: relative; max-width: 1120px; margin: 0 auto; padding: 56px 20px 34px; }
+.hero h1 { font: 800 46px/1.05 var(--head); margin: 0 0 12px; letter-spacing: -.5px; text-shadow: 0 2px 12px rgba(0,0,0,.25); }
+.hero .rating { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 17px; font-weight: 600; }
+.hero .rating .boxes i { width: 32px; height: 32px; }
+.hero .rating .boxes svg { width: 22px; height: 22px; }
+.hero .rating small { font-weight: 400; opacity: .9; font-size: 15px; }
+.hero .facts { margin: 10px 0 0; display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; font-size: 15px; }
+.hero .facts .open { color: #49d17d; font-weight: 700; }
+.hero .facts .dot { opacity: .6; }
+.hero .note { margin: 6px 0 0; font-size: 13.5px; opacity: .8; }
+
+/* layout */
+.page { max-width: 1120px; margin: 0 auto; padding: 0 20px 60px; display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 40px; }
+.main { min-width: 0; }
+.side { padding-top: 24px; }
+.side .sticky { position: sticky; top: 84px; display: grid; gap: 16px; }
+@media (max-width: 900px) { .page { grid-template-columns: minmax(0, 1fr); gap: 0; } .side { padding-top: 8px; } .side .sticky { position: static; } }
+@media (max-width: 560px) { .actions { gap: 8px; } .actions .btn { padding: 8px 12px; font-size: 14px; gap: 6px; } .actions .btn svg { width: 18px; height: 18px; } #shareBtn span { display: none; } #shareBtn { padding: 8px 10px; } .hero h1 { font-size: 34px; } .hero .in { padding: 40px 16px 26px; } .page, .top .in { padding-left: 16px; padding-right: 16px; } }
+
+/* action row */
+.actions { display: flex; gap: 10px; flex-wrap: wrap; padding: 22px 0; border-bottom: 1px solid var(--line); }
+.btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 20px; padding: 9px 16px; font-weight: 700; font-size: 15px; cursor: pointer; text-decoration: none; background: var(--chip); }
+.btn:hover { background: #e3e3e4; }
+.btn svg { width: 20px; height: 20px; flex: none; }
+.btn.red { background: var(--red); color: #fff; }
+.btn.red:hover { background: var(--red-dark); }
+.btn.line { background: #fff; border: 1px solid var(--box-off); font-weight: 600; }
+.btn.line:hover { background: var(--soft); }
+
+/* meal tabs */
+.tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--line); margin-top: 4px; overflow-x: auto; }
+.tabs button { border: 0; background: none; padding: 16px 0 12px; font: 700 15px var(--body); color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+.tabs button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--red); }
+
+section.block { padding: 26px 0; border-bottom: 1px solid var(--line); }
+section.block:last-child { border-bottom: 0; }
+h2 { font: 700 22px/1.2 var(--head); margin: 0 0 4px; }
+.hint { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+
+/* star boxes (the Yelp-style rating) */
+.boxes { display: inline-flex; gap: 2px; vertical-align: middle; }
+.boxes i { width: 20px; height: 20px; border-radius: 4px; background: var(--box-off); display: inline-grid; place-items: center; }
+.boxes svg { width: 14px; height: 14px; fill: #fff; }
+.r1 { --c: #ffcc4b; } .r2 { --c: #ffad48; } .r3 { --c: #ff8742; } .r4 { --c: #ff643d; } .r5 { --c: #fb433c; }
+.boxes i.f { background: var(--c); }
+.boxes i.h { background: linear-gradient(90deg, var(--c) 50%, var(--box-off) 50%); }
+
+/* popular dishes carousel */
+.carousel { display: grid; grid-auto-flow: column; grid-auto-columns: 180px; gap: 14px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; }
+.carousel::-webkit-scrollbar { height: 6px; } .carousel::-webkit-scrollbar-thumb { background: #ddd; border-radius: 3px; }
+.carousel { align-items: start; }
+.pcard { display: block; align-self: start; scroll-snap-align: start; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; }
+.pcard .img { width: 180px; height: 136px; border-radius: 8px; overflow: hidden; background: var(--soft); display: grid; place-items: center; }
+.pcard .img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ph { display: grid; place-items: center; gap: 4px; color: #9a9b9c; font-size: 12.5px; font-weight: 600; text-align: center; }
+.ph svg { width: 34px; height: 34px; fill: none; stroke: #b4b5b6; stroke-width: 1.5; }
+.pcard .n { display: block; font-weight: 700; font-size: 15px; margin-top: 8px; line-height: 1.3; }
+.pcard .m { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; }
+.pcard .m .boxes i { width: 16px; height: 16px; border-radius: 3px; } .pcard .m .boxes svg { width: 11px; height: 11px; }
+
+/* window list */
+.jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; }
+.jump a { text-decoration: none; background: #fff; border: 1px solid var(--box-off); border-radius: 20px; padding: 5px 13px; font-size: 14px; font-weight: 600; }
+.jump a:hover { background: var(--soft); }
+.station { padding-top: 20px; scroll-margin-top: 76px; }
+.station h3 { font: 700 18px/1.25 var(--head); margin: 0 0 2px; display: flex; align-items: center; gap: 8px; }
+.tag-new { font: 700 11.5px/1 var(--body); color: var(--red); background: #fdeceb; border-radius: 4px; padding: 4px 7px; }
+.tag-same { font: 700 11.5px/1 var(--body); color: var(--muted); background: var(--soft); border-radius: 4px; padding: 4px 7px; }
+
+.dish { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 4px 16px; padding: 16px 0; border-bottom: 1px solid var(--line); align-items: start; }
+.dish.nophoto { grid-template-columns: minmax(0, 1fr); }
+.dish.nophoto .rate, .dish.nophoto .panel { grid-column: 1 / -1; }
+.nut { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 380px; margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; }
+.nut span { padding: 6px 4px; text-align: center; font-size: 12px; color: var(--muted); border-left: 1px solid var(--line); }
+.nut span:first-child { border-left: 0; }
+.nut b { display: block; font: 700 16px/1.2 var(--head); color: var(--ink); }
+.dish .thumb { width: 84px; height: 84px; border-radius: 8px; overflow: hidden; background: var(--soft); border: 0; padding: 0; cursor: pointer; display: grid; place-items: center; }
+.dish .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dish .thumb .ph svg { width: 26px; height: 26px; }
+.dish .name { font-weight: 700; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.dish .name .en { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+.dish .meta { margin-top: 5px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 14px; color: var(--muted); }
+.dish .meta b { color: var(--ink); }
+.dish .why { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 6px; }
+.dish .why span { background: var(--soft); border-radius: 4px; padding: 1px 8px; font-size: 12.5px; color: var(--ink); }
+.dish .prot { text-align: right; white-space: nowrap; }
+.dish .prot b { display: block; font: 700 17px/1.1 var(--head); }
+.dish .prot small { color: var(--muted); font-size: 12px; }
+.dish .rate { grid-column: 2 / -1; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.dish .rate .btn { padding: 6px 13px; font-size: 14px; }
+.dish .rate .btn svg { width: 17px; height: 17px; }
+.panel { grid-column: 2 / -1; margin-top: 10px; background: var(--soft); border-radius: 8px; padding: 14px; display: grid; gap: 12px; }
+.panel .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.panel .lbl { font-size: 13px; font-weight: 700; color: var(--muted); min-width: 94px; }
+.picker { display: inline-flex; gap: 3px; }
+.picker button { width: 34px; height: 34px; border-radius: 5px; border: 0; background: var(--box-off); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.picker button svg { width: 22px; height: 22px; fill: #fff; }
+.picker[data-done] button { cursor: default; }
+.picker button.on { background: var(--c); }
+.done { color: var(--green); font-weight: 700; font-size: 14px; }
+.pill { border: 1px solid var(--box-off); background: #fff; border-radius: 20px; padding: 5px 12px; font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.pill:hover:not(:disabled) { background: #fafafa; }
+.pill[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.pill:disabled { opacity: .55; cursor: default; } .pill[aria-pressed="true"]:disabled { opacity: 1; }
+.status { font-size: 13px; color: var(--muted); }
+.chip { display: inline-block; font: 700 12px/1.5 var(--body); padding: 1px 8px; border-radius: 4px; white-space: nowrap; }
+.chip.fresh { background: #e3f4ea; color: var(--green); }
+.chip.sitting { background: #fbefcf; color: #8a5a00; }
+.chip.out { background: #fdeceb; color: var(--red); }
+.sides { color: var(--muted); font-size: 14px; padding: 12px 0 0; }
+.sides b { color: var(--ink); }
+@media (max-width: 560px) {
+  .dish { grid-template-columns: 72px minmax(0, 1fr); gap: 4px 12px; }
+  .dish.nophoto { grid-template-columns: minmax(0, 1fr); }
+  .dish .thumb { width: 72px; height: 72px; }
+  .dish .rate, .panel { grid-column: 1 / -1; }
+  .panel .lbl { min-width: 0; width: 100%; }
+}
+details.staples > summary { cursor: pointer; list-style: none; }
+details.staples > summary::-webkit-details-marker { display: none; }
+details.staples > summary h2 { display: inline; }
+details.staples > summary .more { display: block; color: var(--muted); font-size: 14px; margin-top: 4px; }
+details.staples > summary .more b { color: var(--red); }
+
+/* sidebar cards */
+.card { border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
+.card h2 { font-size: 18px; }
+.card .btn.red { width: 100%; justify-content: center; border-radius: 4px; }
+#live li { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+#live li:first-child { border-top: 0; padding-top: 2px; }
+#live li.empty { color: var(--muted); font-size: 14px; display: block; }
+#live .name { font-weight: 700; font-size: 14px; }
+ol, ul { list-style: none; margin: 0; padding: 0; }
+.infolist { display: grid; }
+.infolist a, .infolist div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; text-decoration: none; }
+.infolist > :first-child { border-top: 0; padding-top: 0; }
+.infolist .link { color: #027a97; font-weight: 700; }
+.infolist svg { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--ink); stroke-width: 1.7; }
+
+footer { max-width: 1120px; margin: 0 auto; padding: 20px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+dialog { border: 0; border-radius: 8px; padding: 0; max-width: min(92vw, 560px); }
+dialog::backdrop { background: rgba(0, 0, 0, .65); }
+dialog img { display: block; width: 100%; height: auto; border-radius: 8px 8px 0 0; }
+dialog .bar2 { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 6px; font-size: 14px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; }
+.toast.on { opacity: 1; }
+:focus-visible { outline: 2px solid #027a97; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="star" viewBox="0 0 24 24"><path d="M12 2.6l2.8 6 6.6.7-4.9 4.5 1.4 6.5L12 17l-5.9 3.3 1.4-6.5L2.6 9.3l6.6-.7z"/></symbol>
+  <symbol id="cam" viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.4"/></symbol>
+</svg>
+
+<div class="top"><div class="in">
+  <a class="logo" href="./"><b>pierce reviews</b><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#star" fill="#e00707"/></svg></a>
+  <a class="survey" href="https://docs.google.com/forms/d/e/1FAIpQLSecMcQDKHkSphI126Owoj4-B3wWvDC9kzBGlyucDKgKkr-C6A/viewform">Take the survey</a>
+</div></div>
+
+<header class="hero">
+  <div class="bg none" id="heroBg"></div>
+  <div class="in">
+    <h1 data-t="title">Pierce Dining Hall</h1>
+    <div class="rating" id="heroRating"></div>
+    <p class="facts" id="sub" data-t="loading">Loading today's menu…</p>
+    <p class="note" data-t="note">Menu from Pierce, reviews from students. Ratings reset every day for dishes that change.</p>
+  </div>
+</header>
+
+<div class="page">
+  <main class="main">
+    <div class="actions">
+      <button class="btn red" id="writeBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="#fff" stroke-width="1.8"/><use href="#star" fill="#fff" transform="translate(5.4 5.4) scale(.55)"/></svg><span>Write a review</span></button>
+      <button class="btn" id="photoBtn"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#cam"/></svg><span>Add photo</span></button>
+      <button class="btn" id="shareBtn"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v8h14v-8"/></svg><span>Share</span></button>
+    </div>
+
+    <div class="tabs" id="tabs" role="group" aria-label="Meal"></div>
+
+    <section class="block" id="popularBlock">
+      <h2>Popular today</h2>
+      <p class="hint">New dishes this meal, most reviewed first.</p>
+      <div class="carousel" id="popular"></div>
+    </section>
+
+    <section class="block">
+      <h2 data-t="changed">Today's menu</h2>
+      <p class="hint" data-t="changedHint">Dishes that changed today, by window. Ate one? Rate it so the next person knows.</p>
+      <nav class="jump" id="jump" aria-label="Windows"></nav>
+      <div id="rotating"></div>
+    </section>
+
+    <section class="block">
+      <details class="staples" id="staplesBox">
+        <summary><h2 data-t="same">Same every day</h2><span class="more" id="more"></span></summary>
+        <div id="staples"></div>
+      </details>
+    </section>
+  </main>
+
+  <aside class="side"><div class="sticky">
+    <div class="card">
+      <h2 data-t="now">Right now at Pierce</h2>
+      <p class="hint" data-t="nowHint">Student reports from the last 90 minutes.</p>
+      <ul id="live"></ul>
+    </div>
+    <div class="card infolist">
+      <a href="https://dineoncampus.com/stevensdining/pierce-dining-hall" target="_blank" rel="noopener"><span class="link">Full menu on DineOnCampus</span><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <div><span>Pierce Dining Hall<br><span style="color:var(--muted);font-size:14px">Stevens Institute of Technology, Hoboken</span></span><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
+    </div>
+  </div></aside>
+</div>
+
+<footer data-t="footer">A student project. Not run by Stevens Dining. Menu and nutrition from <a href="https://dineoncampus.com/stevensdining/pierce-dining-hall" target="_blank" rel="noopener">DineOnCampus</a>.</footer>
+
+<dialog id="viewer">
+  <img id="vimg" alt="">
+  <div class="bar2"><span id="vcap"></span>
+    <span><button class="pill" id="vflag" data-t="flag">Report photo</button> <button class="pill" id="vclose" data-t="close">Close</button></span></div>
+</dialog>
+<input type="file" id="file" accept="image/*" capture="environment" hidden>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const LOC = '58adee613191a2d1edd788c4';
+const API = 'https://api.dineoncampus.com/v1/location/' + LOC + '/periods';
+// same backend as v2-v5 (backend/Code.gs, deployment @4): ratings, tags, live reports, photos
+const BACKEND = 'https://script.google.com/macros/s/AKfycbzQV5T3hZ9NmSQqibs8sRttpDAr62xvEtyj6oZCXwqEwE6HKTaIK5Sd1wvqGYbCdwtZlA/exec';
+const SKIP = /^(sliced|diced|shredded|crumbled|grated|chopped)\b|\b(sauce|dressing|vinaigrette|ketchup|mustard|mayo(nnaise)?|relish|syrup|gravy|salsa|aioli|hummus|cheese|crumbles?|croutons?|seeds|nuts|dough)$/i;
+const LIVE_WINDOW = 90 * 60 * 1000;
+const LIVE_COOLDOWN = 15 * 60 * 1000;
+const HISTORY_DAYS = 7, STAPLE_DAYS = 4;
+const FALLBACK_SAME = /^(grill|salad|deli|omelet)$/i;
+const ORDER = ['rotisserie', 'homestyle', 'delicious without', 'pasta', 'the soup bowl', 'pizza'];
+const MAIN_MIN = 5;
+
+const state = { date: '', periods: [], dishes: {}, period: '', hist: null, open: {},
+  votes: { all: {}, day: {} }, tags: {}, live: [], photos: {}, photoData: {}, busy: {} };
+
+function etToday() {
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23' })
+    .formatToParts(new Date()).reduce((o, x) => (o[x.type] = x.value, o), {});
+  return { y: +p.year, m: +p.month, d: +p.day, h: +p.hour };
+}
+const key = s => String(s).trim().toLowerCase().replace(/\s+/g, ' ');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const nut = (it, re) => { const n = (it.nutrients || []).find(x => re.test(x.name)); return n ? parseFloat(n.value_numeric) : NaN; };
+function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+
+const ZH = new URLSearchParams(location.search).get('lang') === 'zh';
+const ZH_TEXT = {
+  title: 'Pierce 食堂',
+  loading: '正在加载今天的菜单…',
+  note: '菜单来自 Pierce，评价来自同学。每天换的菜评分每天清零。',
+  now: 'Pierce 现在',
+  nowHint: '同学们最近 90 分钟报的情况。',
+  changed: '今天的菜单',
+  changedHint: '今天换了的菜，按窗口排。吃过就打个分，给下一个人参考。',
+  same: '天天都有',
+  flag: '举报照片',
+  close: '关闭',
+  footer: '学生项目，与 Stevens Dining 无关。菜单和营养数据来自 <a href="https://dineoncampus.com/stevensdining/pierce-dining-hall" target="_blank" rel="noopener">DineOnCampus</a>。',
+};
+const MEALS = { breakfast: '早餐', brunch: '早午餐', lunch: '午餐', dinner: '晚餐', 'late night': '夜宵' };
+const L = (en, zh) => ZH ? zh : en;
+const STATUS = { fresh: L('Fresh batch', '刚出锅'), sitting: L('Sitting out', '放久了'), out: L('Ran out', '没了') };
+const TAGS = { juicy: L('Juicy', '多汁'), tasty: L('Tasty', '好吃'), hot: L('Hot', '热乎'), dry: L('Dry', '柴'), bland: L('Bland', '没味'), cold: L('Cold', '凉了') };
+let zhCache = {};
+const tr = s => (ZH && zhCache[String(s).replace(/\s+/g, ' ')]) || s;
+const meal = s => (ZH && MEALS[key(s)]) || s;
+async function loadZh() { try { zhCache = await (await fetch('../zh.json')).json() || {}; } catch (e) { zhCache = {}; } }
+if (ZH) {
+  document.documentElement.lang = 'zh-CN';
+  document.title = 'Pierce 评价';
+  document.querySelectorAll('[data-t]').forEach(el => { if (ZH_TEXT[el.dataset.t]) el.innerHTML = ZH_TEXT[el.dataset.t]; });
+}
+
+// Speed: DineOnCampus takes ~2 s per request, so the page never waits on it if it can help it.
+// Today's menu, today's ratings and each past day's menu are kept in localStorage and drawn at once;
+// fresh copies load in the background and redraw the page when they arrive.
+function setDate() {
+  const t = etToday();
+  state.date = `${t.y}-${String(t.m).padStart(2, '0')}-${String(t.d).padStart(2, '0')}`;
+  state.q = `?platform=0&date=${t.y}-${t.m}-${t.d}`;
+  state.hour = t.h;
+}
+function pickPeriod() {
+  const h = state.hour, names = state.periods.map(p => p.name);
+  const pick = h < 11 ? /breakfast|brunch/i : h < 16 ? /lunch|brunch/i : h < 21 ? /dinner/i : /late/i;
+  const now = names.find(n => pick.test(n)) || names[0] || '';
+  if (!names.includes(state.period)) state.period = now;   // keep the tab the visitor picked
+  state.nowPeriod = now;
+}
+function parsePeriod(r) {
+  const seen = new Map();
+  for (const c of (r.menu && r.menu.periods && r.menu.periods.categories) || []) {
+    for (const it of c.items) {
+      const protein = nut(it, /^protein/i), kcal = nut(it, /^calories$/i);
+      const carbs = nut(it, /^total carbohydrate/i), fat = nut(it, /^total fat/i);
+      if (!(protein >= 0) || protein > 100 || kcal > 2500) continue;
+      if (SKIP.test(it.name) && !/\bwith\b/i.test(it.name)) continue;
+      const k = key(it.name), sk = key(c.name) + '||' + k;
+      if (!seen.has(sk) || seen.get(sk).protein < protein)
+        seen.set(sk, { name: it.name.trim(), key: k, sk, station: c.name, protein, kcal, carbs, fat, portion: it.portion || '' });
+    }
+  }
+  return [...seen.values()];
+}
+function useCachedMenu() {
+  const c = store('menu7-' + state.date);
+  if (!c || !c.periods || !c.periods.length) return false;
+  state.periods = c.periods; state.dishes = c.dishes || {};
+  pickPeriod();
+  return true;
+}
+// Resolves as soon as the meal on screen is loaded; the other meals fill in after (onRest).
+async function loadMenu(onRest) {
+  const q = state.q;
+  const list = await (await fetch(API + q)).json();
+  const periods = (list.periods || []).sort((a, b) => a.sort_order - b.sort_order).map(p => ({ id: p.id, name: p.name }));
+  // an empty answer (DineOnCampus hiccup or rate limit) never wipes a menu already on screen
+  if (!periods.length && state.periods.length) return;
+  // a short list (seen once: only Lunch + Late Night) keeps the meals already known for today
+  for (const p of state.periods) if (!periods.some(x => x.name === p.name)) periods.push(p);
+  periods.sort((a, b) => state.periods.findIndex(x => x.name === a.name) - state.periods.findIndex(x => x.name === b.name));
+  const dishes = {};
+  const one = async p => { dishes[p.name] = parsePeriod(await (await fetch(API + '/' + p.id + q)).json()); };
+  const keep = state.period;
+  state.periods = periods; pickPeriod();
+  const first = periods.find(p => p.name === state.period);
+  const rest = periods.filter(p => p !== first).map(p => one(p).catch(() => {}));
+  if (first) await one(first);
+  state.period = keep && periods.some(p => p.name === keep) ? keep : state.period;
+  for (const p of periods) if (!dishes[p.name] && state.dishes[p.name]) dishes[p.name] = state.dishes[p.name];
+  state.dishes = dishes;
+  Promise.all(rest).then(() => {
+    if (periods.every(p => dishes[p.name])) store('menu7-' + state.date, { periods, dishes });
+    onRest && onRest();
+  });
+}
+
+const group = name => /breakfast/i.test(name) ? 'b' : 'm';
+// Past days' menus never change, so each one is fetched once and kept (day-<date>).
+async function loadHistory() {
+  const [y, m, d] = state.date.split('-').map(Number);
+  const days = [];
+  for (let i = 1; i <= HISTORY_DAYS; i++) {
+    const t = new Date(Date.UTC(y, m - 1, d - i));
+    days.push(`${t.getUTCFullYear()}-${t.getUTCMonth() + 1}-${t.getUTCDate()}`);
+  }
+  const fetchDay = async day => {
+    const kept = store('day-' + day);
+    if (kept) return kept;
+    try {
+      const q = `?platform=0&date=${day}`;
+      const list = await (await fetch(API + q)).json();
+      const seen = { b: new Set(), m: new Set() };
+      await Promise.all((list.periods || []).map(async p => {
+        const r = await (await fetch(API + '/' + p.id + q)).json();
+        for (const c of (r.menu && r.menu.periods && r.menu.periods.categories) || [])
+          for (const it of c.items) seen[group(p.name)].add(key(c.name) + '||' + key(it.name));
+      }));
+      if (!seen.b.size && !seen.m.size) return null;
+      const out = { b: [...seen.b], m: [...seen.m] };
+      store('day-' + day, out);
+      return out;
+    } catch (e) { return null; }
+  };
+  const got = (await Promise.all(days.map(fetchDay))).filter(Boolean);
+  const counts = { b: {}, m: {} };
+  for (const s of got) for (const g of ['b', 'm']) for (const sk of s[g]) counts[g][sk] = (counts[g][sk] || 0) + 1;
+  state.hist = { days: got.length, counts };
+  const keepDays = new Set(days.map(x => 'day-' + x));
+  try { Object.keys(localStorage).filter(k => (k.startsWith('day-') && !keepDays.has(k)) || k.startsWith('hist3-') || (k.startsWith('menu7-') && k !== 'menu7-' + state.date) || (k.startsWith('data-') && k !== 'data-' + state.date) || (k.startsWith('pics-') && k !== 'pics-' + state.date)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+}
+// Same answer as loadHistory, but only from what's already kept; null if any day is missing.
+function cachedHistory() {
+  const [y, m, d] = state.date.split('-').map(Number);
+  const counts = { b: {}, m: {} };
+  let n = 0;
+  for (let i = 1; i <= HISTORY_DAYS; i++) {
+    const t = new Date(Date.UTC(y, m - 1, d - i));
+    const s = store(`day-${t.getUTCFullYear()}-${t.getUTCMonth() + 1}-${t.getUTCDate()}`);
+    if (!s) return null;
+    n++;
+    for (const g of ['b', 'm']) for (const sk of s[g]) counts[g][sk] = (counts[g][sk] || 0) + 1;
+  }
+  return { days: n, counts };
+}
+function isStaple(d) {
+  const h = state.hist;
+  if (!h || h.days < 4) return FALLBACK_SAME.test(d.station);
+  const need = Math.min(STAPLE_DAYS, Math.ceil(h.days / 2) + 1);
+  return (h.counts[group(state.period)][d.sk] || 0) >= need;
+}
+
+function take(j) {
+  if (!j || !j.all) return;
+  state.votes = { all: j.all, day: j.day || {} };
+  state.tags = j.tags || {};
+  state.live = j.live || [];
+  state.photos = j.photos || {};
+  for (const k of Object.keys(state.photoData)) if (!state.photos[k]) delete state.photoData[k];
+}
+function keepData(j) { if (j && j.all) store('data-' + state.date, j); }
+async function loadData() { try { const j = await (await fetch(BACKEND + '?date=' + state.date)).json(); take(j); keepData(j); } catch (e) {} }
+async function loadPhotos() {
+  const want = Object.keys(state.photos).filter(k => !state.photoData[k]);
+  await Promise.all(want.map(async k => {
+    try {
+      const j = await (await fetch(BACKEND + '?date=' + state.date + '&photo=' + encodeURIComponent(k))).json();
+      if (j.data) state.photoData[k] = j.data;
+    } catch (e) {}
+  }));
+  if (want.length) { store('pics-' + state.date, state.photoData); if (state.shown) render(); }
+}
+async function post(body) {
+  const r = await fetch(BACKEND, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, date: state.date }) });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error);
+  take(j); keepData(j);
+  return j;
+}
+
+function ago(ms) {
+  const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
+  if (m < 1) return L('just now', '刚刚');
+  if (m < 60) return L(m + ' min ago', m + ' 分钟前');
+  return L(Math.floor(m / 60) + ' h ' + (m % 60) + ' min ago', Math.floor(m / 60) + ' 小时 ' + (m % 60) + ' 分钟前');
+}
+function liveByDish() {
+  const out = {}, cutoff = Date.now() - LIVE_WINDOW;
+  for (const [ms, k, s] of state.live) { if (ms < cutoff) continue; if (!out[k] || ms >= out[k].ms) out[k] = { ms, s, n: 0 }; }
+  for (const [ms, k, s] of state.live) if (ms >= cutoff && out[k] && out[k].s === s) out[k].n++;
+  return out;
+}
+
+// ---- pieces ----
+const STAR = '<svg viewBox="0 0 24 24"><use href="#star"/></svg>';
+function boxes(avg) {
+  if (!avg) return `<span class="boxes" aria-hidden="true">${'<i></i>'.repeat(5).replace(/<\/i>/g, STAR + '</i>')}</span>`;
+  const r = Math.round(avg * 2) / 2, cls = 'r' + Math.max(1, Math.round(avg));
+  let h = '';
+  for (let i = 1; i <= 5; i++) h += `<i class="${i <= r ? 'f' : (i - .5 === r ? 'h' : '')}">${STAR}</i>`;
+  return `<span class="boxes ${cls}" role="img" aria-label="${avg.toFixed(1)} star rating">${h}</span>`;
+}
+function rating(d, staple) {
+  const v = (!staple && state.votes.day[d.key]) || state.votes.all[d.key];
+  if (!v) return { avg: 0, n: 0, when: '' };
+  const today = !staple && state.votes.day[d.key];
+  return { avg: v[0] / v[1], n: v[1], when: today ? L(' today', '（今天）') : staple ? '' : L(' earlier', '（以前）') };
+}
+const reviews = n => L(n + ' review' + (n === 1 ? '' : 's'), n + ' 条评价');
+const stationName = s => tr(s) !== s ? `${esc(tr(s))} ${esc(s)}` : esc(s);
+const dishName = d => tr(d.name) !== d.name ? `${esc(tr(d.name))}<span class="en">${esc(d.name)}</span>` : esc(d.name);
+const g = (x, unit) => Number.isFinite(x) && x >= 0 ? Math.round(x * 10) / 10 + unit : '–';
+const ph = small => `<span class="ph"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cam"/></svg>${small ? '' : L('No photo yet', '还没有照片')}</span>`;
+const chip = live => live ? `<span class="status"><span class="chip ${live.s}">${STATUS[live.s]}</span> ${ago(live.ms)}${live.n > 1 ? L(' · ' + live.n + ' reports', ' · ' + live.n + ' 人报') : ''}</span>` : '';
+function topTags(k) {
+  const t = state.tags[k] || {};
+  return Object.entries(t).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tag, n]) => `<span>${TAGS[tag] || tag} · ${n}</span>`).join('');
+}
+function findDish(k) {
+  for (const p of state.periods) { const d = (state.dishes[p.name] || []).find(x => x.key === k); if (d) return d; }
+  return { key: k, name: k.replace(/\b\w/g, c => c.toUpperCase()), station: '' };
+}
+
+function renderTabs() {
+  const el = document.getElementById('tabs');
+  el.innerHTML = state.periods.map(p => `<button aria-pressed="${p.name === state.period}" data-period="${esc(p.name)}">${esc(meal(p.name))}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { state.period = b.dataset.period; render(); });
+}
+
+function renderHero(dishes) {
+  // today's overall rating = all of today's votes on this meal's dishes
+  let sum = 0, n = 0;
+  for (const d of dishes) { const v = state.votes.day[d.key]; if (v) { sum += v[0]; n += v[1]; } }
+  document.getElementById('heroRating').innerHTML = n
+    ? `${boxes(sum / n)} <span>${(sum / n).toFixed(1)}</span> <small>(${reviews(n)} ${L('today', '今天')})</small>`
+    : `${boxes(0)} <small>${L('No reviews yet today. Be the first.', '今天还没人评，来当第一个。')}</small>`;
+  // hero background: today's best photo, if anyone has added one
+  const withPhoto = dishes.filter(d => state.photoData[d.key]).sort((a, b) => (state.votes.day[b.key] || [0, 0])[1] - (state.votes.day[a.key] || [0, 0])[1]);
+  const bg = document.getElementById('heroBg');
+  if (withPhoto.length) { bg.classList.remove('none'); bg.style.backgroundImage = `url("${state.photoData[withPhoto[0].key]}")`; }
+  else { bg.classList.add('none'); bg.style.backgroundImage = ''; }
+}
+
+function renderPopular(fresh) {
+  const mains = fresh.filter(d => d.protein >= MAIN_MIN);
+  const n = d => (state.votes.day[d.key] || [0, 0])[1];
+  // only dishes someone has photographed; no photos today = no carousel at all
+  const list = mains.filter(d => state.photoData[d.key]).sort((a, b) => n(b) - n(a) || b.protein - a.protein).slice(0, 10);
+  document.getElementById('popularBlock').hidden = !list.length;
+  document.getElementById('popular').innerHTML = list.map(d => {
+    const r = rating(d, false), img = state.photoData[d.key];
+    return `<button class="pcard" data-go="${esc(d.key)}">
+      <span class="img"><img src="${img}" alt=""></span>
+      <span class="n">${esc(tr(d.name))}</span>
+      <span class="m">${boxes(r.avg)} ${r.n ? reviews(r.n) : L('No reviews', '还没人评')}</span>
+    </button>`;
+  }).join('');
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => openDish(b.dataset.go));
+}
+
+function dishHtml(d, live, staple) {
+  const mine = store('votes-' + state.date) || {};
+  const myTags = store('tags-' + state.date) || {};
+  const myLive = store('live-' + state.date) || {};
+  const myPhotos = store('photos-' + state.date) || {};
+  const v = mine[d.key], tagged = myTags[d.key] || [];
+  const cool = myLive[d.key] && Date.now() - myLive[d.key] < LIVE_COOLDOWN;
+  const busy = state.busy[d.key];
+  const r = rating(d, staple), img = state.photoData[d.key];
+  const open = state.open[d.key];
+  const tags = !staple ? topTags(d.key) : '';
+  const pick = v || 0;
+  return `<div class="dish${img ? '' : ' nophoto'}" id="d-${esc(d.key).replace(/[^a-z0-9]+/g, '-')}" data-key="${esc(d.key)}" data-name="${esc(d.name)}">
+    ${img ? `<button class="thumb" data-photo="${esc(d.key)}" aria-label="${L('Photo of ', '照片：') + esc(d.name)}"><img src="${img}" alt=""></button>` : ''}
+    <div>
+      <div class="name">${dishName(d)}</div>
+      <div class="meta">${boxes(r.avg)} ${r.n ? `<b>${r.avg.toFixed(1)}</b> ${reviews(r.n)}${r.when}` : L('No reviews yet', '还没人评')} ${chip(live[d.key])}</div>
+      ${tags ? `<div class="why">${tags}</div>` : ''}
+      <div class="nut">
+        <span><b>${g(d.kcal, '')}</b>${L('Calories', '热量')}</span>
+        <span><b>${g(d.protein, 'g')}</b>${L('Protein', '蛋白质')}</span>
+        <span><b>${g(d.carbs, 'g')}</b>${L('Carbs', '碳水')}</span>
+        <span><b>${g(d.fat, 'g')}</b>${L('Fat', '脂肪')}</span>
+      </div>
+    </div>
+    <div class="rate">
+      <button class="btn line" data-toggle>${v ? `<span class="done">${L('Reviewed', '已评')} · ${v}★</span>` : `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#star" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>${L('Rate it', '打分')}`}</button>
+      <button class="btn line" data-snap${myPhotos[d.key] || busy ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#cam"/></svg>${busy === 'up' ? L('Uploading…', '上传中…') : busy === 'err' ? L('Upload failed', '上传失败') : myPhotos[d.key] ? L('Photo added', '已加照片') : L('Add photo', '加照片')}</button>
+    </div>
+    ${open ? `<div class="panel">
+      <div class="row"><span class="lbl">${L('Your rating', '你的评分')}</span>
+        <span class="picker r${pick || 5}"${v ? ' data-done' : ''}>${[1, 2, 3, 4, 5].map(s => `<button aria-label="${L(s + ' star' + (s > 1 ? 's' : ''), s + ' 星')}" class="${v && s <= v ? 'on' : ''}">${STAR}</button>`).join('')}</span>
+        ${v ? `<span class="done">${L('Thanks!', '谢谢！')}</span>` : ''}</div>
+      ${v ? `<div class="row"><span class="lbl">${L('Why?', '为什么？')}</span>${Object.keys(TAGS).map(t => `<button class="pill" data-tag="${t}" aria-pressed="${tagged.includes(t)}"${tagged.includes(t) ? ' disabled' : ''}>${TAGS[t]}</button>`).join('')}</div>` : ''}
+      <div class="row"><span class="lbl">${L('Right now', '现在')}</span>${cool ? `<span class="done">${L('Reported. Thanks!', '已报告，谢谢！')}</span>` : Object.keys(STATUS).map(s => `<button class="pill" data-status="${s}">${STATUS[s]}</button>`).join('')}</div>
+    </div>` : ''}
+  </div>`;
+}
+
+function stationHtml(name, dishes, live, staple) {
+  const mains = dishes.filter(d => d.protein >= MAIN_MIN).sort((a, b) => b.protein - a.protein);
+  const sides = dishes.filter(d => d.protein < MAIN_MIN);
+  const id = 'w-' + (staple ? 's-' : '') + key(name).replace(/[^a-z0-9]+/g, '-');
+  return `<div class="station" id="${id}">
+    <h3>${stationName(name)} <span class="${staple ? 'tag-same' : 'tag-new'}">${staple ? L('Every day', '天天有') : L('New today', '今天新换')}</span></h3>
+    ${mains.map(d => dishHtml(d, live, staple)).join('')}
+    ${sides.length ? `<div class="sides"><b>${L('Sides', '配菜')}:</b> ${sides.map(d => esc(tr(d.name))).join(', ')}</div>` : ''}
+  </div>`;
+}
+function byStation(list) {
+  const m = new Map();
+  for (const d of list) { if (!m.has(d.station)) m.set(d.station, []); m.get(d.station).push(d); }
+  const rank = s => { const i = ORDER.indexOf(key(s)); return i < 0 ? ORDER.length : i; };
+  return [...m.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
+}
+
+function renderLive() {
+  const live = liveByDish();
+  const rows = Object.entries(live).sort((a, b) => b[1].ms - a[1].ms).slice(0, 8);
+  document.getElementById('live').innerHTML = rows.length ? rows.map(([k, v]) => {
+    const d = findDish(k);
+    return `<li><div><div class="name">${dishName(d)}</div>
+      <div class="status"><span class="chip ${v.s}">${STATUS[v.s]}</span> ${ago(v.ms)}${v.n > 1 ? L(' · ' + v.n + ' reports', ' · ' + v.n + ' 人报') : ''}${d.station ? ' · ' + stationName(d.station) : ''}</div></div></li>`;
+  }).join('') : `<li class="empty">${L('Nothing reported yet. At Pierce now? Open a dish and tap Fresh batch, Sitting out or Ran out.', '还没人报。正在 Pierce？点开一道菜，选「刚出锅」「放久了」或「没了」。')}</li>`;
+}
+
+function render() {
+  renderTabs();
+  const live = liveByDish();
+  const dishes = state.dishes[state.period] || [];
+  const fresh = dishes.filter(d => !isStaple(d)), same = dishes.filter(isStaple);
+  const once = new Set(), sameOnce = same.filter(d => !once.has(d.key) && once.add(d.key));
+  const freshGroups = byStation(fresh), sameGroups = byStation(sameOnce);
+  renderHero(dishes);
+  renderPopular(fresh.slice());
+  renderLive();
+  const rot = document.getElementById('rotating');
+  rot.innerHTML = freshGroups.length ? freshGroups.map(([s, ds]) => stationHtml(s, ds, live, false)).join('')
+    : `<p class="hint">${state.periods.length ? L('Nothing new at any window this meal.', '这一餐没有新换的菜。') : ''}</p>`;
+  document.getElementById('jump').innerHTML = freshGroups.map(([s]) => `<a href="#w-${key(s).replace(/[^a-z0-9]+/g, '-')}">${esc(tr(s))}</a>`).join('');
+  document.getElementById('staples').innerHTML = sameGroups.map(([s, ds]) => stationHtml(s, ds, live, true)).join('');
+  document.getElementById('staplesBox').closest('section').hidden = !sameGroups.length;
+  document.getElementById('more').innerHTML = L(`${esc(sameGroups.map(([s]) => s).join(', '))} · <b>Show</b>`, `${esc(sameGroups.map(([s]) => tr(s)).join('、'))} · <b>展开</b>`);
+  bind(document.querySelector('.main'));
+}
+
+function bind(el) {
+  el.querySelectorAll('.dish').forEach(row => {
+    const k = row.dataset.key, name = row.dataset.name;
+    const t = row.querySelector('[data-toggle]');
+    if (t) t.onclick = () => { state.open[k] = !state.open[k]; render(); };
+    const p = row.querySelector('.picker:not([data-done])');
+    if (p) {
+      const btns = [...p.querySelectorAll('button')];
+      btns.forEach((b, i) => {
+        b.onmouseenter = () => { p.className = 'picker r' + (i + 1); btns.forEach((x, j) => x.classList.toggle('on', j <= i)); };
+        b.onclick = () => vote(k, name, i + 1);
+      });
+      p.onmouseleave = () => btns.forEach(x => x.classList.remove('on'));
+    }
+    row.querySelectorAll('[data-tag]:not([disabled])').forEach(b => b.onclick = () => tag(k, name, b.dataset.tag));
+    row.querySelectorAll('[data-status]').forEach(b => b.onclick = () => report(k, name, b.dataset.status));
+    row.querySelectorAll('[data-snap]:not([disabled])').forEach(b => b.onclick = () => { state.snapFor = { k, name }; document.getElementById('file').click(); });
+  });
+}
+
+function openDish(k) {
+  state.open[k] = true; render();
+  const el = document.querySelector(`.dish[data-key="${CSS.escape(k)}"]`);
+  if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+}
+function firstDish() { const el = document.querySelector('#rotating .dish') || document.querySelector('.dish'); return el && el.dataset.key; }
+document.getElementById('writeBtn').onclick = () => { const k = firstDish(); if (k) openDish(k); };
+document.getElementById('photoBtn').onclick = () => { const el = document.getElementById('rotating'); el.scrollIntoView({ behavior: 'smooth' }); toast(L('Tap the camera next to a dish to add its photo.', '点菜旁边的相机图标加照片。')); };
+document.getElementById('shareBtn').onclick = async () => {
+  const url = location.href.split('#')[0];
+  try { if (navigator.share) await navigator.share({ title: 'Pierce Reviews', url }); else { await navigator.clipboard.writeText(url); toast(L('Link copied', '链接已复制')); } } catch (e) {}
+};
+let toastT;
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+
+async function vote(k, name, stars) {
+  const mine = store('votes-' + state.date) || {};
+  if (mine[k]) return;
+  mine[k] = stars; store('votes-' + state.date, mine);
+  render();
+  try { await post({ dish: name, stars }); } catch (e) { await loadData(); }
+  render();
+}
+async function tag(k, name, t) {
+  const mine = store('tags-' + state.date) || {};
+  if ((mine[k] || []).includes(t)) return;
+  mine[k] = [...(mine[k] || []), t]; store('tags-' + state.date, mine);
+  render();
+  try { await post({ type: 'tag', dish: name, tag: t }); } catch (e) { await loadData(); }
+  render();
+}
+async function report(k, name, s) {
+  const mine = store('live-' + state.date) || {};
+  mine[k] = Date.now(); store('live-' + state.date, mine);
+  state.live = [...state.live, [Date.now(), k, s]];
+  render();
+  try { await post({ type: 'live', dish: name, status: s }); } catch (e) { await loadData(); }
+  render();
+}
+
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
+    const scale = Math.min(1, 360 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    let q = 0.65, data = c.toDataURL('image/jpeg', q);
+    while (data.length > 38000 && q > 0.3) { q -= 0.1; data = c.toDataURL('image/jpeg', q); }
+    return data;
+  } finally { URL.revokeObjectURL(url); }
+}
+document.getElementById('file').onchange = async e => {
+  const file = e.target.files[0], target = state.snapFor;
+  e.target.value = '';
+  if (!file || !target) return;
+  state.busy[target.k] = 'up'; render();
+  try {
+    const data = await shrink(file);
+    await post({ type: 'photo', dish: target.name, data });
+    state.photoData[target.k] = data;
+    const mine = store('photos-' + state.date) || {};
+    mine[target.k] = true; store('photos-' + state.date, mine);
+    delete state.busy[target.k];
+  } catch (err) { state.busy[target.k] = 'err'; }
+  render();
+  if (state.busy[target.k] === 'err') setTimeout(() => { delete state.busy[target.k]; render(); }, 4000);
+};
+
+const viewer = document.getElementById('viewer');
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-photo]');
+  if (!b) return;
+  const k = b.dataset.photo, d = findDish(k);
+  document.getElementById('vimg').src = state.photoData[k];
+  document.getElementById('vimg').alt = d.name;
+  document.getElementById('vcap').textContent = L(`${d.name} · taken ${ago(state.photos[k])}`, `${tr(d.name)} · ${ago(state.photos[k])}拍`);
+  viewer.dataset.key = k;
+  viewer.showModal();
+});
+document.getElementById('vclose').onclick = () => viewer.close();
+viewer.onclick = e => { if (e.target === viewer) viewer.close(); };
+document.getElementById('vflag').onclick = async () => {
+  const k = viewer.dataset.key, d = findDish(k);
+  viewer.close();
+  delete state.photoData[k]; delete state.photos[k];
+  render();
+  try { await post({ type: 'flag', dish: d.name }); } catch (e) { await loadData(); }
+  render();
+};
+
+(async () => {
+  const sub = document.getElementById('sub');
+  setDate();
+  const zh = ZH ? loadZh() : null;
+  // ratings, photos and the 7-day history: kept copies first, then fresh ones
+  const keptData = store('data-' + state.date); if (keptData) take(keptData);
+  const keptPics = store('pics-' + state.date); if (keptPics) Object.assign(state.photoData, keptPics);
+  state.hist = cachedHistory();
+  const show = () => {
+    const d = new Date(state.date + 'T12:00:00');
+    const day = d.toLocaleDateString(L('en-US', 'zh-CN'), { weekday: 'long', month: 'long', day: 'numeric' });
+    sub.innerHTML = state.periods.length
+      ? `<span class="open">${L('Serving', '供应中')}</span> <span>${esc(meal(state.nowPeriod))}</span><span class="dot">•</span><span>${esc(day)}</span><span class="dot">•</span><span>${L('All-you-can-eat', '自助')}</span>`
+      : `<span>${esc(day)}</span><span class="dot">•</span><span>${L('Pierce has no menu posted today.', 'Pierce 今天没有发菜单。')}</span>`;
+    state.shown = true;
+    render();
+  };
+  const redraw = () => { if (state.shown) render(); };
+  loadData().then(() => { redraw(); loadPhotos(); });
+  await zh;
+  if (useCachedMenu()) show();
+  try {
+    await loadMenu(redraw);
+    show();
+  } catch (e) {
+    if (!state.shown) sub.innerHTML = L('Couldn’t load today’s menu. Try refreshing, or check ', '今天的菜单没加载出来。刷新试试，或者去看 ') + '<a href="https://dineoncampus.com/stevensdining/pierce-dining-hall">DineOnCampus</a>.';
+  }
+  // the 7-day history (up to ~35 requests on a first visit) starts only after today's menu is up,
+  // so it doesn't queue in front of it
+  loadHistory().then(redraw);
+  setInterval(async () => { await loadData(); await loadPhotos(); redraw(); }, 60000);
+})();
+</script>
+</body>
+</html>
